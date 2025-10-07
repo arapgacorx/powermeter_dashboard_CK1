@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Power Monitoring Dashboard - CK1</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Real-time power monitoring dashboard for industrial energy management">
+    <meta name="keywords" content="power monitoring, energy management, electrical dashboard, industrial IoT">
+    <meta name="author" content="Power Systems Engineering Team">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    
+    <!-- External Libraries - FIXED VERSIONS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <h3>Loading Dashboard...</h3>
+            <p>Connecting to power monitoring system</p>
+        </div>
+    </div>
+
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" id="themeToggleBtn" aria-label="Toggle dark/light theme">
+        <i class="fas fa-moon" id="themeIcon"></i>
+    </button>
+
+    <!-- Main Dashboard Container -->
+    <div class="dashboard-container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="header-content">
+                <h1>
+                    <i class="fas fa-bolt"></i>
+                    Professional Power Monitoring Dashboard CK1
+                </h1>
+                <div class="live-indicator">
+                    <div class="live-dot"></div>
+                    <span>Live Monitoring System</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <section class="control-panel">
+            <h2>
+                <i class="fas fa-sliders-h"></i> System Control Panel
+            </h2>
+            <div class="control-grid">
+                <div class="control-group">
+                    <label>
+                        <i class="fas fa-microchip"></i> 
+                        Select Power Meter Device
+                    </label>
+                    <select id="deviceSelect" required>
+                        <option value="">Loading devices from API...</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>
+                        <i class="fas fa-calendar-alt"></i> 
+                        Start Date
+                    </label>
+                    <input type="date" id="startDate" required>
+                </div>
+                <div class="control-group">
+                    <label>
+                        <i class="fas fa-calendar-check"></i> 
+                        End Date
+                    </label>
+                    <input type="date" id="endDate" required>
+                </div>
+                <div class="control-group">
+                    <label>
+                        <i class="fas fa-clock"></i> 
+                        Auto Update Interval (seconds)
+                    </label>
+                    <input type="number" id="updateInterval" value="30" min="5" max="300">
+                </div>
+            </div>
+            <div class="control-buttons">
+                <button class="btn btn-primary" id="loadDataBtn" type="button">
+                    <i class="fas fa-search"></i> Load Data
+                </button>
+                <button class="btn btn-secondary" id="refreshBtn" type="button">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-success" id="autoUpdateBtn" type="button">
+                    <i class="fas fa-play"></i> Auto Update
+                </button>
+            </div>
+        </section>
+
+        <!-- Key Performance Indicators -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Energy Consumption</span>
+                    <div class="stat-icon power">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                </div>
+                <div class="stat-value" id="totalPower">-- kWh</div>
+                <div class="stat-change" id="totalPowerChange">
+                    <i class="fas fa-minus"></i>
+                    <span>No data available</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Average Voltage</span>
+                    <div class="stat-icon voltage">
+                        <i class="fas fa-charging-station"></i>
+                    </div>
+                </div>
+                <div class="stat-value" id="avgVoltage">-- V</div>
+                <div class="stat-change" id="avgVoltageChange">
+                    <i class="fas fa-minus"></i>
+                    <span>No data available</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Average Current</span>
+                    <div class="stat-icon current">
+                        <i class="fas fa-wave-square"></i>
+                    </div>
+                </div>
+                <div class="stat-value" id="avgCurrent">-- A</div>
+                <div class="stat-change" id="avgCurrentChange">
+                    <i class="fas fa-minus"></i>
+                    <span>No data available</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Power Factor</span>
+                    <div class="stat-icon frequency">
+                        <i class="fas fa-tachometer-alt"></i>
+                    </div>
+                </div>
+                <div class="stat-value" id="powerFactor">--</div>
+                <div class="stat-change" id="powerFactorChange">
+                    <i class="fas fa-minus"></i>
+                    <span>No data available</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs-container">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="overview">
+                    <i class="fas fa-chart-line"></i> Overview
+                </button>
+                <button class="tab-btn" data-tab="detailed">
+                    <i class="fas fa-chart-bar"></i> Detailed Analysis
+                </button>
+                <button class="tab-btn" data-tab="analytics">
+                    <i class="fas fa-analytics"></i> Advanced Analytics
+                </button>
+                <button class="tab-btn" data-tab="data">
+                    <i class="fas fa-table"></i> Data Records
+                </button>
+            </div>
+        </nav>
+
+        <!-- Overview Tab -->
+        <section id="overview" class="tab-content active">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Multi-Parameter Power Overview</h3>
+                        <div class="realtime-badge">
+                            <div class="pulse"></div>
+                            <span>Live Data</span>
+                        </div>
+                    </div>
+                    <canvas id="overviewChart" aria-label="Power consumption overview chart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Energy Distribution Analysis</h3>
+                    </div>
+                    <canvas id="distributionChart" aria-label="Energy distribution chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Detailed Analysis Tab -->
+        <section id="detailed" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Power Consumption Trend (kWh)</h3>
+                    </div>
+                    <canvas id="powerChart" aria-label="Power consumption chart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Voltage Stability Analysis (V)</h3>
+                    </div>
+                    <canvas id="voltageChart" aria-label="Voltage analysis chart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Current Flow Analysis (A)</h3>
+                    </div>
+                    <canvas id="currentChart" aria-label="Current flow chart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Power Factor Performance</h3>
+                    </div>
+                    <canvas id="pfChart" aria-label="Power factor chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Analytics Tab -->
+        <section id="analytics" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Energy Consumption Heatmap</h3>
+                    </div>
+                    <canvas id="heatmapChart" aria-label="Energy consumption heatmap"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Load Forecasting & Predictive Analytics</h3>
+                    </div>
+                    <canvas id="predictiveChart" aria-label="Predictive analysis chart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Energy Cost Analysis (IDR)</h3>
+                    </div>
+                    <canvas id="costChart" aria-label="Cost analysis chart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">IEEE Standard Power Quality Metrics</h3>
+                    </div>
+                    <canvas id="efficiencyChart" aria-label="Power quality efficiency metrics"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Records Tab -->
+        <section id="data" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">
+                        <h3>
+                            <i class="fas fa-database"></i> Power Monitoring Data Records
+                        </h3>
+                        <div class="filter-controls">
+                            <input type="text" id="searchFilter" placeholder="Search devices, IDs..." 
+                                   aria-label="Search filter">
+                            <select id="statusFilter" aria-label="Status filter">
+                                <option value="">All Status Types</option>
+                                <option value="normal">Normal Operation</option>
+                                <option value="warning">Warning Conditions</option>
+                                <option value="critical">Critical Issues</option>
+                            </select>
+                        </div>
+                        <div id="dataSummary"></div>
+                    </div>
+                </div>
+                
+                <div class="table-wrapper">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Device ID</th>
+                                <th>Device Name</th>
+                                <th>Voltage (V)</th>
+                                <th>Current (A)</th>
+                                <th>Power (kW)</th>
+                                <th>Energy (kWh)</th>
+                                <th>Power Factor</th>
+                                <th>Frequency (Hz)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr>
+                                <td colspan="10" class="no-data">
+                                    <i class="fas fa-database"></i>
+                                    <span>No data loaded. Please select a device and date range, then click "Load Data".</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="table-footer">
+                    <div class="entries-control">
+                        <span>Show</span>
+                        <select id="entriesPerPage">
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span>entries per page</span>
+                    </div>
+                    <div id="paginationControls"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Alerts Container for Notifications -->
+    <div class="alerts-container" id="alertsContainer"></div>
+
+    <!-- Main JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
